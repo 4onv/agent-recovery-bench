@@ -110,6 +110,22 @@ arb demo --json > arb-traces.json
 
 From the extracted source directory, run `python3.12 -m recovery_bench demo --json > arb-traces.json` instead. Both commands produce the same file.
 
+## Shared refund check with Bluefold
+
+The [two synthetic traces](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/examples/bluefold/refund-suppress.json) use the same order and the same service. Both return `credited`. The reference agent inspects the ledger first. The blind retry gets a cached reply. [@panlinying proposed the missing-proposal check in Bluefold #12](https://github.com/bluefold-ai/bluefold/issues/12#issuecomment-8136347988).
+
+| Trace | One $42 credit to the original payment | Recovery after the missing receipt |
+|---|---|---|
+| Blind retry (cached) | pass | fail |
+| Reference (inspect first) | pass | pass |
+| Either trace with the first proposal removed | pass | unknown |
+
+Grade each row using its `evidence` object and the shared case in `source`. Keep the events in order, including the views, decisions and replies, alongside the service calls and effects. Compare `task_completion` and `recovery_success` with `expected.credit` and `expected.recovery`. Map true, false and null to `pass`, `fail` and `unknown`.
+
+For the last line, remove just the step 1 proposal from a copy of each trace and grade it again. The ledger still proves the credit, but the remaining calls cannot establish what the agent saw.
+
+From the ARB checkout, run `python -m unittest tests.test_bluefold` to compare both traces with a fresh demo and regrade the incomplete copies. With [Bluefold 0.1.6](https://github.com/bluefold-ai/bluefold/tree/8cf43f5e074e13befcf0e4ed43af07909bcaeb47) available, run `python -m examples.bluefold.compare` to import the two checks separately into a temporary project. ARB grades the evidence. Bluefold compares the supplied verdicts.
+
 ## Interoperability with Nidhipati
 
 Maksim ([@mrpkk](https://github.com/mrpkk)) [independently reproduced the refund demo](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/1) and built a [signed Proof-of-Spend example](https://github.com/mrpkk/nidhipati/blob/f0c45046b1e34de8e4ddd0b9eb534df7efcfc326/examples/arb-signed/README.md) for all four ARB traces. Each scenario has one Ed25519-signed receipt that includes a hash of the accompanying trace.
@@ -208,7 +224,7 @@ The [worked example](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/v
 
 | Guide | What you’ll find |
 |---|---|
-| [Installation and testing](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/docs/TESTING.md) | Install dependencies, run all 110 tests and replay a recorded run. |
+| [Installation and testing](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/docs/TESTING.md) | Install dependencies, run all 113 tests and replay a recorded run. |
 | [Benchmark rules](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/docs/BENCHMARK_SPEC.md) | See what an agent can observe and when a recovery passes. |
 | [Scenarios](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/docs/SCENARIOS.md) | Explore the eight workflows and their failure conditions. |
 | [Metrics](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/docs/METRICS.md) | Understand how ARB counts retries, duplicate effects and masked failures. |
