@@ -108,3 +108,6 @@ tests.test_demo.Demo.test_demo_rejects_damaged_evidence
 tests.test_demo.Compatibility.test_release_and_original_versions
 tests.test_demo.Compatibility.test_reject_unknown_or_mixed_versions
 tests.test_demo.Compatibility.test_pypi_description_links
+tests.test_bluefold.RefundPair.test_matches_suppress_demo
+tests.test_bluefold.RefundPair.test_same_credit_different_recovery
+tests.test_bluefold.RefundPair.test_missing_first_proposal
