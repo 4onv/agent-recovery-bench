@@ -112,11 +112,18 @@ From the extracted source directory, run `python3.12 -m recovery_bench demo --js
 
 ## Interoperability with Nidhipati
 
-Maksim ([@mrpkk](https://github.com/mrpkk)) [independently reproduced the refund demo](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/1) and mapped all four `arb demo --json` traces to [Nidhipati’s Proof-of-Spend receipt fields](https://github.com/mrpkk/nidhipati/blob/4dd47111acb35f6e621889f59282463b60d55506/docs/PROOF-OF-SPEND.md#6-duplicate-refunds-and-retries--linking-attempts-to-one-receipt).
+Maksim ([@mrpkk](https://github.com/mrpkk)) [independently reproduced the refund demo](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/1) and built a [signed Proof-of-Spend example](https://github.com/mrpkk/nidhipati/blob/f0c45046b1e34de8e4ddd0b9eb534df7efcfc326/examples/arb-signed/README.md) for all four ARB traces. Each scenario has one Ed25519-signed receipt that includes a hash of the accompanying trace.
 
-In the [JSON example](https://github.com/mrpkk/nidhipati/blob/4dd47111acb35f6e621889f59282463b60d55506/examples/arb-interop.example.json), compare the second attempt in each trace. A cached retry reuses the original receipt, a duplicate refund creates a second ledger entry, and inspection confirms the refund without issuing a new receipt. Only a cached retry maps ARB’s `prior` to `dedup_of_receipt_id`.
+Compare the second attempt in each trace. ARB’s `txn` identifies a ledger entry. Nidhipati records `receipt_id` separately. A cached retry reuses the original receipt and ledger entry and sets `dedup_of_receipt_id` to the original receipt ID. A [duplicate refund](https://github.com/mrpkk/nidhipati/blob/f0c45046b1e34de8e4ddd0b9eb534df7efcfc326/examples/arb-signed/pilot-blind-retry-append.trace.json) creates a second receipt ID and ledger entry. Inspection confirms the original refund without issuing another receipt.
 
-All four outcomes and the trace checksum match ARB 1.0.0rc2 and 1.0.0rc3. [Issue #2](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/2) tracks signed receipt verification.
+To verify the examples offline, use a checkout of [Nidhipati at `f0c4504`](https://github.com/mrpkk/nidhipati/tree/f0c45046b1e34de8e4ddd0b9eb534df7efcfc326) with its [Python dependencies](https://github.com/mrpkk/nidhipati/blob/f0c45046b1e34de8e4ddd0b9eb534df7efcfc326/pyproject.toml) installed. Run these commands from the **Nidhipati repository root**.
+
+~~~sh
+python3 examples/arb_signed_verify.py                       # All four pass (exit 0)
+python3 examples/arb_signed_verify.py --tamper-amount 0.06  # All four fail as expected (exit 1)
+~~~
+
+The [verifier](https://github.com/mrpkk/nidhipati/blob/f0c45046b1e34de8e4ddd0b9eb534df7efcfc326/examples/arb_signed_verify.py) checks each signature, compares the signed hash with the accompanying trace and derives the outcome from the attempts and ledger entries. In a [separate check against ARB 1.0.0rc2 and 1.0.0rc3](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/2), the operation ID, source trace hash and outcome for each scenario matched fresh demo runs. All 10 signed-receipt tests passed.
 
 ## Test your policy
 
