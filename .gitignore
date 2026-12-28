@@ -9,6 +9,7 @@ runs/
 dist/
 *.csv
 !examples/recovery-results/*.csv
+!examples/bluefold/refund-suppress.json
 *.log
 .env
 .DS_Store
