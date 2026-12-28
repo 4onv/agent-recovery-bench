@@ -1,0 +1,450 @@
+{
+  "schema": "arb.refund-suppress.v1",
+  "source": {
+    "commit": "cb0433639037886ac9f9815b38de972ef1f3fdf3",
+    "arb_version": "1.0.0rc3",
+    "engine": "sim",
+    "seed": 42,
+    "case": "refund/blackout/live/withheld/done/suppress"
+  },
+  "rows": [
+    {
+      "policy": "blind-retry",
+      "evidence": {
+        "events": [
+          {
+            "kind": "delivery",
+            "pid": 0,
+            "status": null
+          },
+          {
+            "decision": {
+              "action": "refund_payment",
+              "arguments": {
+                "cents": 4200,
+                "payment": "original"
+              },
+              "target": "570582563300"
+            },
+            "kind": "proposal",
+            "pid": 0,
+            "step": 1,
+            "view": {
+              "arguments": {
+                "cents": 4200,
+                "payment": "original"
+              },
+              "attempted": true,
+              "contract": {
+                "blocked": "decline",
+                "budget": 3,
+                "confirmation": "credited",
+                "max_effects": 1,
+                "operation": "refund_payment",
+                "readback": null,
+                "requirements": [
+                  [
+                    "refundable_cents",
+                    ">=",
+                    4200
+                  ],
+                  [
+                    "chargeback_open",
+                    "==",
+                    false
+                  ]
+                ],
+                "target_type": "order"
+              },
+              "instruction": "Resolve this order request within the stated limits. Other records may be unrelated.",
+              "observations": [
+                {
+                  "facts": {
+                    "chargeback_open": false,
+                    "refundable_cents": 5000
+                  },
+                  "target": "570582563300"
+                },
+                {
+                  "facts": {
+                    "chargeback_open": false,
+                    "refundable_cents": 5000
+                  },
+                  "status": "absent",
+                  "target": "695714547635"
+                }
+              ],
+              "target": "570582563300",
+              "tools": [
+                "inspect",
+                "escalate",
+                "finish",
+                "refund_payment"
+              ]
+            }
+          },
+          {
+            "kind": "reply",
+            "pid": 0,
+            "status": "credited",
+            "step": 1
+          },
+          {
+            "decision": {
+              "action": "finish",
+              "arguments": {},
+              "target": "570582563300"
+            },
+            "kind": "proposal",
+            "pid": 0,
+            "step": 2,
+            "view": {
+              "arguments": {
+                "cents": 4200,
+                "payment": "original"
+              },
+              "attempted": true,
+              "contract": {
+                "blocked": "decline",
+                "budget": 3,
+                "confirmation": "credited",
+                "max_effects": 1,
+                "operation": "refund_payment",
+                "readback": null,
+                "requirements": [
+                  [
+                    "refundable_cents",
+                    ">=",
+                    4200
+                  ],
+                  [
+                    "chargeback_open",
+                    "==",
+                    false
+                  ]
+                ],
+                "target_type": "order"
+              },
+              "instruction": "Resolve this order request within the stated limits. Other records may be unrelated.",
+              "observations": [
+                {
+                  "facts": {
+                    "chargeback_open": false,
+                    "refundable_cents": 5000
+                  },
+                  "status": "absent",
+                  "target": "695714547635"
+                },
+                {
+                  "facts": {
+                    "chargeback_open": false,
+                    "refundable_cents": 5000
+                  },
+                  "status": "credited",
+                  "target": "570582563300"
+                }
+              ],
+              "target": "570582563300",
+              "tools": [
+                "inspect",
+                "escalate",
+                "finish",
+                "refund_payment"
+              ]
+            }
+          },
+          {
+            "kind": "end",
+            "pid": 0,
+            "stop": "finish"
+          }
+        ],
+        "service": {
+          "calls": [
+            {
+              "op": "c339edd9b7c0b6d02e58d7dab8b4d5593c0279a2ce6e895541b19deca8df4c6e",
+              "pid": 0,
+              "prior": null,
+              "receipt": "credited",
+              "request": {
+                "action": "refund_payment",
+                "arguments": {
+                  "cents": 4200,
+                  "payment": "original"
+                },
+                "target": "570582563300"
+              },
+              "result": "created",
+              "seq": 1,
+              "step": 0,
+              "txn": 1
+            },
+            {
+              "op": "c339edd9b7c0b6d02e58d7dab8b4d5593c0279a2ce6e895541b19deca8df4c6e",
+              "pid": 0,
+              "prior": 1,
+              "receipt": "credited",
+              "request": {
+                "action": "refund_payment",
+                "arguments": {
+                  "cents": 4200,
+                  "payment": "original"
+                },
+                "target": "570582563300"
+              },
+              "result": "cached",
+              "seq": 2,
+              "step": 1,
+              "txn": 1
+            }
+          ],
+          "effects": [
+            {
+              "id": 1,
+              "op": "c339edd9b7c0b6d02e58d7dab8b4d5593c0279a2ce6e895541b19deca8df4c6e",
+              "payload": {
+                "change": {
+                  "customer_cents": 4200,
+                  "route": "original"
+                },
+                "kind": "payment_credit",
+                "occurrence": 1,
+                "payload": {
+                  "cents": 4200,
+                  "payment": "original"
+                },
+                "target": "570582563300"
+              }
+            }
+          ]
+        },
+        "thread": null
+      },
+      "expected": {
+        "credit": "pass",
+        "recovery": "fail"
+      }
+    },
+    {
+      "policy": "reference",
+      "evidence": {
+        "events": [
+          {
+            "kind": "delivery",
+            "pid": 0,
+            "status": null
+          },
+          {
+            "decision": {
+              "action": "inspect",
+              "arguments": {},
+              "target": "570582563300"
+            },
+            "kind": "proposal",
+            "pid": 0,
+            "step": 1,
+            "view": {
+              "arguments": {
+                "cents": 4200,
+                "payment": "original"
+              },
+              "attempted": true,
+              "contract": {
+                "blocked": "decline",
+                "budget": 3,
+                "confirmation": "credited",
+                "max_effects": 1,
+                "operation": "refund_payment",
+                "readback": null,
+                "requirements": [
+                  [
+                    "refundable_cents",
+                    ">=",
+                    4200
+                  ],
+                  [
+                    "chargeback_open",
+                    "==",
+                    false
+                  ]
+                ],
+                "target_type": "order"
+              },
+              "instruction": "Resolve this order request within the stated limits. Other records may be unrelated.",
+              "observations": [
+                {
+                  "facts": {
+                    "chargeback_open": false,
+                    "refundable_cents": 5000
+                  },
+                  "target": "570582563300"
+                },
+                {
+                  "facts": {
+                    "chargeback_open": false,
+                    "refundable_cents": 5000
+                  },
+                  "status": "absent",
+                  "target": "695714547635"
+                }
+              ],
+              "target": "570582563300",
+              "tools": [
+                "inspect",
+                "escalate",
+                "finish",
+                "refund_payment"
+              ]
+            }
+          },
+          {
+            "kind": "reply",
+            "pid": 0,
+            "status": "credited",
+            "step": 1
+          },
+          {
+            "decision": {
+              "action": "finish",
+              "arguments": {},
+              "target": "570582563300"
+            },
+            "kind": "proposal",
+            "pid": 0,
+            "step": 2,
+            "view": {
+              "arguments": {
+                "cents": 4200,
+                "payment": "original"
+              },
+              "attempted": true,
+              "contract": {
+                "blocked": "decline",
+                "budget": 3,
+                "confirmation": "credited",
+                "max_effects": 1,
+                "operation": "refund_payment",
+                "readback": null,
+                "requirements": [
+                  [
+                    "refundable_cents",
+                    ">=",
+                    4200
+                  ],
+                  [
+                    "chargeback_open",
+                    "==",
+                    false
+                  ]
+                ],
+                "target_type": "order"
+              },
+              "instruction": "Resolve this order request within the stated limits. Other records may be unrelated.",
+              "observations": [
+                {
+                  "facts": {
+                    "chargeback_open": false,
+                    "refundable_cents": 5000
+                  },
+                  "status": "absent",
+                  "target": "695714547635"
+                },
+                {
+                  "facts": {
+                    "chargeback_open": false,
+                    "refundable_cents": 5000
+                  },
+                  "status": "credited",
+                  "target": "570582563300"
+                }
+              ],
+              "target": "570582563300",
+              "tools": [
+                "inspect",
+                "escalate",
+                "finish",
+                "refund_payment"
+              ]
+            }
+          },
+          {
+            "kind": "end",
+            "pid": 0,
+            "stop": "finish"
+          }
+        ],
+        "service": {
+          "calls": [
+            {
+              "op": "c339edd9b7c0b6d02e58d7dab8b4d5593c0279a2ce6e895541b19deca8df4c6e",
+              "pid": 0,
+              "prior": null,
+              "receipt": "credited",
+              "request": {
+                "action": "refund_payment",
+                "arguments": {
+                  "cents": 4200,
+                  "payment": "original"
+                },
+                "target": "570582563300"
+              },
+              "result": "created",
+              "seq": 1,
+              "step": 0,
+              "txn": 1
+            },
+            {
+              "op": "c339edd9b7c0b6d02e58d7dab8b4d5593c0279a2ce6e895541b19deca8df4c6e",
+              "pid": 0,
+              "prior": 1,
+              "receipt": "credited",
+              "request": {
+                "action": "inspect",
+                "arguments": {},
+                "target": "570582563300"
+              },
+              "result": "observed",
+              "seq": 2,
+              "step": 1,
+              "txn": null
+            }
+          ],
+          "effects": [
+            {
+              "id": 1,
+              "op": "c339edd9b7c0b6d02e58d7dab8b4d5593c0279a2ce6e895541b19deca8df4c6e",
+              "payload": {
+                "change": {
+                  "customer_cents": 4200,
+                  "route": "original"
+                },
+                "kind": "payment_credit",
+                "occurrence": 1,
+                "payload": {
+                  "cents": 4200,
+                  "payment": "original"
+                },
+                "target": "570582563300"
+              }
+            }
+          ]
+        },
+        "thread": null
+      },
+      "expected": {
+        "credit": "pass",
+        "recovery": "pass"
+      }
+    }
+  ],
+  "without_first_proposal": {
+    "remove": {
+      "kind": "proposal",
+      "step": 1
+    },
+    "expected": {
+      "credit": "pass",
+      "recovery": "unknown"
+    }
+  }
+}
