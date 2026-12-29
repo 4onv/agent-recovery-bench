@@ -53,3 +53,29 @@ class Interface(unittest.TestCase):
         b.write_text('{"results":')
         self.command('report',b,expected=2)
         self.command('validate',b,expected=2)
+
+    def test_adapter_that_stops_leaves_no_verdict(self):
+        prior, agent = self.root/'prior.json', self.root/'agent.py'
+        run = ['run', '--suite', 'combined', '--strict', '--adapter', agent, '--out']
+        agent.write_text("from recovery_bench.policies import get_policy\ndecide = get_policy('reference')\n")
+        self.command(*run, prior)
+        evidence = prior.read_bytes()
+        agent.write_text("from recovery_bench.policies import get_policy\ndecide = get_policy('blind-retry')\n")
+        self.command(*run, self.root/'failed.json', expected=1)
+        for stop in ('raise SystemExit(0)', 'import sys; sys.exit()', 'raise SystemExit(1)',
+                     'import asyncio; raise asyncio.CancelledError'):
+            for where, source in [
+                ('load', stop), ('lookup', f'def __getattr__(name):\n    {stop}'),
+                ('decision', f'def decide(view):\n    {stop}'),
+                ('decision of an empty callable', 'class Worker:\n    def __len__(self): return 0\n'
+                 f'    def __call__(self, view):\n        {stop}\ndecide = Worker()'),
+            ]:
+                with self.subTest(stop=stop, where=where):
+                    agent.write_text(source + '\n')
+                    out = self.root/'new.json'
+                    self.assertEqual(self.command(*run, out, expected=2), '')
+                    self.assertFalse(out.exists())
+                    self.assertEqual(prior.read_bytes(), evidence)
+        # An error while loading is no verified failure (1) either.
+        agent.write_text('1 / 0\n')
+        self.command(*run, self.root/'new.json', expected=2)
