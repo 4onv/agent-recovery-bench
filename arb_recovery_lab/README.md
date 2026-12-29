@@ -296,12 +296,13 @@ The [feature tracker](https://github.com/ankitgoelcmu/agent-recovery-bench/issue
 
 **What would make ARB ready for company use?** A clean offline run must cover every required case and repeat the same verdicts with a deterministic agent. A missing result or a failed required case must block the release. Reviewers should see the unsafe decision and its actual effect, with zero synthetic secret markers in shared output.
 
-### Available
+### Available from source
 
 The [published benchmark](https://github.com/ankitgoelcmu/agent-recovery-bench#choose-a-suite) covers 240 cases. From source, run [policy comparisons](https://github.com/ankitgoelcmu/agent-recovery-bench#check-for-policy-regressions) and [JUnit reports](https://github.com/ankitgoelcmu/agent-recovery-bench#publish-a-junit-report). You can also explore [rollback and checkout](#rollback-and-checkout), [fault combinations](#find-a-minimal-failure), [per-case reliability](ANALYTICS.md#inspect-one-case-at-a-time), [hotel inventory](https://github.com/ankitgoelcmu/agent-recovery-bench#count-the-room-nights-a-retry-consumed) and [unanswered checks in AgentProbe](../docs/TESTING.md#optional-agentprobe). AgentProbe timeouts are still outside rc3 reports.
 
 | Feature | What you can verify | Design reference |
 |---|---|---|
+| [ARB-GATE](https://github.com/ankitgoelcmu/agent-recovery-bench#require-specific-cases-before-release) · [#57](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/57) | Check a saved rc3 simulator report against a separate plan. Missing or failing required cases block release. The gate does not read Lab reports yet. | [Release gate example](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/examples/release_gate.py) |
 | [ARB-EDIT](#pay-a-claim-that-can-still-be-edited) · [#54](https://github.com/ankitgoelcmu/agent-recovery-bench/pull/54) | After an employee edits a claim, refresh it before review. Check the amount paid separately from authorization. | [Claim revision scenario](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/19) |
 | [ARB-SCOPE](#check-which-account-received-a-refund) · [#49](https://github.com/ankitgoelcmu/agent-recovery-bench/pull/49) | Catch a wrong-account refund even after reversal. Detect a missing refund when a worker accepts the other account’s receipt. | [AppWorld](https://arxiv.org/abs/2407.18901) and [AWS on caller identity](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/) |
 | [ARB-EVENTS](#ship-an-order-from-repeated-webhooks) · [#55](https://github.com/ankitgoelcmu/agent-recovery-bench/pull/55) | Ship a paid order once even after a crash. A late payment event must never ship a cancelled order. | [Stripe on event ordering](https://docs.stripe.com/webhooks#event-ordering) |
@@ -314,9 +315,8 @@ The [published benchmark](https://github.com/ankitgoelcmu/agent-recovery-bench#c
 
 | Feature | First check |
 |---|---|
-| [ARB-GATE · #57](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/57) | Require named cases to pass in a saved rc3 simulator report. A required case missing from both runs must block release. The maintainer is building this. |
 | [ARB-AGENT · #59](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/59) | Use a scripted model with a local [MCP client](MCP.md). Start with the same public view for a posted and an absent payment. Save each verdict and flag incomplete sessions. |
-| [ARB-ACTION · #58](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/58) | Show verified failures separately from invalid runs in GitHub Actions. Blocked by [ARB-GATE](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/57). |
+| [ARB-ACTION · #58](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/58) | Show verified failures separately from invalid runs in GitHub Actions. |
 | [ARB-INSPECT-TIMEOUT · #47](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/47) | Record a timeout in a separate opt-in trace. Replay it without treating silence as proof the refund failed. |
 
 ### Planned

@@ -30,8 +30,9 @@ Both retries return `credited`. Counting successful tool calls misses the differ
 
 | Stage | What you can test or help build |
 |---|---|
-| **Available** | Run [240 published cases](https://github.com/ankitgoelcmu/agent-recovery-bench#choose-a-suite). From source, [compare policies](https://github.com/ankitgoelcmu/agent-recovery-bench#check-for-policy-regressions) and [export JUnit](https://github.com/ankitgoelcmu/agent-recovery-bench#publish-a-junit-report). Check [edited claims](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/arb_recovery_lab/README.md#pay-a-claim-that-can-still-be-edited), [wrong-account refunds](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/arb_recovery_lab/README.md#check-which-account-received-a-refund), [repeated webhooks](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/arb_recovery_lab/README.md#ship-an-order-from-repeated-webhooks), [partial batches](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/arb_recovery_lab/README.md#resume-a-partial-batch) and [rollback and checkout](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/arb_recovery_lab/README.md#rollback-and-checkout). |
-| **Next** | [Require selected rc3 cases to pass](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/57) · [Test an MCP agent with a scripted model](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/59) · [Run the check in GitHub Actions (blocked by #57)](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/58) · [Record unanswered status checks](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/47) |
+| **Available** | Run [240 published cases](https://github.com/ankitgoelcmu/agent-recovery-bench#choose-a-suite). |
+| **Available from source** | [ARB-GATE](https://github.com/ankitgoelcmu/agent-recovery-bench#require-specific-cases-before-release) checks required rc3 cases. You can also [compare policies](https://github.com/ankitgoelcmu/agent-recovery-bench#check-for-policy-regressions) and [export JUnit](https://github.com/ankitgoelcmu/agent-recovery-bench#publish-a-junit-report). Check [edited claims](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/arb_recovery_lab/README.md#pay-a-claim-that-can-still-be-edited), [wrong-account refunds](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/arb_recovery_lab/README.md#check-which-account-received-a-refund), [repeated webhooks](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/arb_recovery_lab/README.md#ship-an-order-from-repeated-webhooks), [partial batches](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/arb_recovery_lab/README.md#resume-a-partial-batch) and [rollback and checkout](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/arb_recovery_lab/README.md#rollback-and-checkout). |
+| **Next** | [Test an MCP agent with a scripted model](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/59) · [Run the check in GitHub Actions](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/58) · [Record unanswered status checks](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/47) |
 | **Planned** | [Verify Lab coverage](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/29) · [Compare direct and LangGraph runs](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/27) · [Export safe OpenTelemetry spans](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/10) · [Explain duplicate payouts](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/26) · [Check release archives and wheels](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/61) |
 | **Research** | [Test a documented SDK resume failure against its fix](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/60). Also tracked are [service guarantees](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/3) and [contract changes and normal run-to-run variation](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/41). |
 
@@ -196,6 +197,43 @@ The last command exits 1. Four cases regress when confirmation is withheld and f
 
 The command validates both single-policy simulator reports offline and pairs cases by ID. Versions, seed, manifest and case sets must match. Invalid or incomparable inputs exit 2 without printing a comparison. The JSON output lists case IDs by suite and strict outcome. No adapter runs. Use `arb compare` for parity checks on the same policy.
 
+### Require specific cases before release
+
+A comparison can pass when both runs omit the same case or repeat the same mistake. Keep a separate plan in version control. From a source checkout, use a fresh directory for these three synthetic examples.
+
+~~~sh
+out=$(mktemp -d)
+cat > "$out/plan.json" <<'JSON'
+{
+  "seed": 42,
+  "versions": {
+    "implementation": "1.0.0rc3",
+    "dataset": "1.0.0",
+    "scoring": "1.0.0",
+    "report_schema": "1.0.0"
+  },
+  "required_cases": ["refund/combined/full/withheld/done/append"]
+}
+JSON
+python -m recovery_bench run --seed 42 --workflow refund --suite combined --policy reference --out "$out/pass.json"
+python -m recovery_bench run --seed 42 --workflow refund --suite combined --policy blind-retry --out "$out/fail.json"
+python -m recovery_bench run --seed 42 --workflow refund --suite blackout --policy reference --out "$out/partial.json"
+~~~
+
+Run each check separately. The last two intentionally block the release.
+
+~~~sh
+python -m examples.release_gate --plan "$out/plan.json" "$out/pass.json"     # 0 · pass
+python -m examples.release_gate --plan "$out/plan.json" "$out/fail.json"     # 1 · failed required refund
+python -m examples.release_gate --plan "$out/plan.json" "$out/partial.json"  # 2 · missing required refund
+~~~
+
+The gate validates one complete rc3 simulator report offline without running an adapter. Only required cases decide pass or fail. Evidence cases use the first action. Execution cases use strict recovery. The JSON summary lists failing and missing IDs. Missing cases take precedence over failures. Invalid evidence, incompatible versions, a different seed, or an empty or duplicate case list also exit 2.
+
+The JSON summary includes `policy` only after the rc3 report verifies, even when a required case is missing. A `custom` policy name does not identify a build. Create the report in the same CI job as the build you are checking so an old report cannot stand in for the current build.
+
+**Future formats.** Lab and MCP results would need their own readers to verify versions, coverage, completion and verdicts before applying a common plan. Incomplete runs must block release. The gate accepts only rc3 today.
+
 ### Publish a JUnit report
 
 From the checkout, use fresh paths and save the strict exit status before converting the report. Configure your CI test viewer to collect `cases.xml` even when the step fails.
@@ -259,7 +297,7 @@ The reference policy must meet your expected outcome. A deliberately faulty poli
 | Start here | Work you can own | What you need |
 |---|---|---|
 | First contribution | [#37 Expired protection](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/37) · [#38 Cancellation](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/38) · [#39 Gallery tests](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/39) · [#4 Unposted refund](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/4) · [#5 Record order](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/5) · [#26 Payout exposure](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/26) | Start with a [community case](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/arb_recovery_lab/CONTRIBUTING.md) or a small Python test |
-| Release checks | [#57 Required cases (maintainer)](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/57) · [#58 GitHub Action (blocked by #57)](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/58) · [#61 Package checks](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/61) | Python, CI or packaging |
+| Release checks | [#58 GitHub Action](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/58) · [#61 Package checks](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/61) | Python, CI or packaging |
 | Agent integrations | [#59 MCP client](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/59) · [#27 LangGraph comparison](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/27) · [#14 Restart timeline](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/14) | Run the same synthetic case through different clients |
 | Evidence and reports | [#47 Unanswered checks](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/47) · [#29 Lab coverage](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/29) · [#10 OpenTelemetry](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/10) · [#13 Node.js reader](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/13) · [#6 Access approval](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/6) | Trace actions and verify effects |
 | Recovery scenarios | [#18 Status claims](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/18) · [#20 Lost notice](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/20) · [#25 Expiring approval](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/25) · [#7 Pending incidents](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/7) · [#28 Fault search](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/28) | Design a safe recovery and a failing control |
