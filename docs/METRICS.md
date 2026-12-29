@@ -4,6 +4,9 @@ The unit is one episode, not one action, request or process. Each result is
 grouped by policy and suite, then by domain and workflow. A star includes all
 members at that level. There is no pooled cross-suite or weighted score.
 
+The [proposed refund scorecard](SCORECARD_EXAMPLE.md) shows how to tell a
+failed recovery from a missing episode when reviewing a release.
+
 The tables specify numerators. Divide by the eligible count in the same
 group except for the excess count. **All** means every episode in the named
 suite. **Execution** means the blackout or combined suite reported separately.

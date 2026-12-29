@@ -351,6 +351,7 @@ Include the [feature ID](https://github.com/ankitgoelcmu/agent-recovery-bench/is
 | [Benchmark rules](BENCHMARK_SPEC.md) | See what an agent can observe and when a recovery passes. |
 | [Scenarios](SCENARIOS.md) | Explore the eight workflows and their failure conditions. |
 | [Metrics](METRICS.md) | Understand how ARB counts retries, duplicate effects and masked failures. |
+| [Refund scorecard example](SCORECARD_EXAMPLE.md) | Decide whether to fix a retry or collect missing evidence. |
 | [Prompt format](PROMPT_SPEC.md) | Inspect the instructions and response format used for model runs. |
 | [Limitations](LIMITATIONS.md) | Understand what the synthetic results can establish. |
 | [Suspected duplicate triage](DUPLICATE_TRIAGE.md) | Pause unsafe retries and hand off independent evidence without exposing private data. |
