@@ -26,6 +26,14 @@ A support agent refunds **$42**. The payment service credits the customer, but t
 
 Both retries return `credited`. Counting successful tool calls misses the difference. ARB checks the agent’s decision against the information available at that moment, then checks the actual effects independently.
 
+## Roadmap
+
+- **Available now** · Run the 240 published cases. From source, explore handoffs and search for combinations of faults that break a policy.
+- **Next** · Test [user edits during recovery](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/19), [lost notification receipts](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/20) and [what an agent can truthfully tell a user](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/18).
+- **Exploring** · Compare frameworks on the same tasks and show [which cases fail intermittently](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/17). Public rankings would follow independent replication.
+
+See the [proposed milestones](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/arb_recovery_lab/README.md#benchmark-roadmap) or [pick a contributor issue](https://github.com/ankitgoelcmu/agent-recovery-bench#pick-a-github-issue).
+
 ## Try the refund demo
 
 With Python 3.12+ in a source checkout, run
@@ -85,6 +93,9 @@ Both strategies pass the 16 core cases you can explore in `compare.html`. In two
 | Concurrent agents | Reproduce a fixed interleaving or run two synchronized SQLite clients. |
 | Simulated users | Continue, cancel or correct an amount. A changed claim requires review. |
 | Configurable failures | Lose the receipt, delay settlement, serve stale reads or expire duplicate protection. |
+| Fault sweep | Test combinations of up to three changes and export each minimal failure with its passing controls. |
+
+**Find a bug that needs two conditions.** Run `python3.12 -m arb_recovery_lab.sweep --policy unguarded --out findings` in a fresh checkout. The policy passes every single change. With a lost receipt, the agent checks the ledger. A second worker pays just after that check, and the agent pays again. [Replay the four cases or test your own adapter](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/arb_recovery_lab/README.md#find-a-minimal-failure).
 
 The [Recovery Lab guide](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/arb_recovery_lab/README.md) covers Python adapters, custom payout examples, replay and [MCP tools](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/arb_recovery_lab/MCP.md). The examples use scripted users and policies. A justified escalation can pass strict grading even when the business task remains incomplete.
 
@@ -203,59 +214,24 @@ The reference policy must meet your expected outcome. A deliberately faulty poli
 
 ### Pick a GitHub issue
 
-[Find a first issue](https://github.com/ankitgoelcmu/agent-recovery-bench/issues?q=is%3Aopen%20is%3Aissue%20label%3A%22good%20first%20issue%22) or choose your area below. The order reflects the learning curve. Each project can start independently.
+[Find a first issue](https://github.com/ankitgoelcmu/agent-recovery-bench/issues?q=is%3Aopen%20is%3Aissue%20label%3A%22good%20first%20issue%22) or choose a project below.
 
 | Start here | Work you can own | What you need |
 |---|---|---|
 | 1 · First contribution | [#11 Count room nights](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/11) · [#12 Chinese quickstart](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/12) · [#4 Unposted refund](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/4) · [#5 Reorder records](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/5) | Run a local demo or read a short trace |
 | 2 · Make results portable | [#13 Node.js reader](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/13) · [#6 Access-approval fixture](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/6) | Understand decisions and ledger effects |
-| 3 · Help teams adopt ARB | [#8 JUnit export](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/8) · [#9 Policy regressions](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/9) · [#10 OpenTelemetry](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/10) | Work with verified reports, CI or traces |
+| 3 · Help teams adopt ARB | [#9 Policy regressions](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/9) · [#10 OpenTelemetry](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/10) | Work with verified reports, CI or traces |
 | 4 · Extend recovery coverage | [#14 LangGraph restart](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/14) · [#7 Pending incidents](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/7) | Checkpointing or fault modeling |
+| 5 · Test the Recovery Lab | [#17 Per-case reliability](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/17) · [#18 Status claims](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/18) · [#19 Employee edits](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/19) · [#20 Lost notice](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/20) | Start with #17 for a first contribution, or model a second actor or service |
 
 For the separate [service contract design discussion](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/3), coordinate with the existing contributor before changing grading semantics. Check the [open help-wanted queue](https://github.com/ankitgoelcmu/agent-recovery-bench/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22) for current availability.
 
 A useful first comment includes the case you ran, what you expected and one surprising result. Use synthetic data only. For a pull request, include the smallest reproducer and the command a reviewer can run.
 
-## Shared refund check with Bluefold
+## Integrations
 
-The [two synthetic traces](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/examples/bluefold/refund-suppress.json) use the same order and the same service. Both return `credited`. The reference agent inspects the ledger first. The blind retry gets a cached reply. [@panlinying proposed the missing-proposal check in Bluefold #12](https://github.com/bluefold-ai/bluefold/issues/12#issuecomment-8136347988).
-
-<details>
-<summary>Reproduce the comparison</summary>
-
-| Trace | One $42 credit to the original payment | Recovery after the missing receipt |
-|---|---|---|
-| Blind retry (cached) | pass | fail |
-| Reference (inspect first) | pass | pass |
-| Either trace with the first proposal removed | pass | unknown |
-
-Grade each row using its `evidence` object and the shared case in `source`. Keep the events in order, including the views, decisions and replies, alongside the service calls and effects. Compare `task_completion` and `recovery_success` with `expected.credit` and `expected.recovery`. Map true, false and null to `pass`, `fail` and `unknown`.
-
-For the last line, remove just the step 1 proposal from a copy of each trace and grade it again. The ledger still proves the credit, but the remaining calls cannot establish what the agent saw.
-
-From the ARB checkout, run `python -m unittest tests.test_bluefold` to compare both traces with a fresh demo and regrade the incomplete copies. With [Bluefold 0.1.6](https://github.com/bluefold-ai/bluefold/tree/8cf43f5e074e13befcf0e4ed43af07909bcaeb47) available, run `python -m examples.bluefold.compare` to import the two checks separately into a temporary project. ARB grades the evidence. Bluefold compares the supplied verdicts.
-
-</details>
-
-## Interoperability with Nidhipati
-
-Maksim ([@mrpkk](https://github.com/mrpkk)) [independently reproduced the refund demo](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/1) and built a [signed Proof-of-Spend example](https://github.com/mrpkk/nidhipati/blob/f0c45046b1e34de8e4ddd0b9eb534df7efcfc326/examples/arb-signed/README.md) for all four ARB traces. Each scenario has one Ed25519-signed receipt that includes a hash of the accompanying trace.
-
-<details>
-<summary>Reproduce the comparison</summary>
-
-Compare the second attempt in each trace. ARB’s `txn` identifies a ledger entry. Nidhipati records `receipt_id` separately. A cached retry reuses the original receipt and ledger entry and sets `dedup_of_receipt_id` to the original receipt ID. A [duplicate refund](https://github.com/mrpkk/nidhipati/blob/f0c45046b1e34de8e4ddd0b9eb534df7efcfc326/examples/arb-signed/pilot-blind-retry-append.trace.json) creates a second receipt ID and ledger entry. Inspection confirms the original refund without issuing another receipt.
-
-To verify the examples offline, use a checkout of [Nidhipati at `f0c4504`](https://github.com/mrpkk/nidhipati/tree/f0c45046b1e34de8e4ddd0b9eb534df7efcfc326) with its [Python dependencies](https://github.com/mrpkk/nidhipati/blob/f0c45046b1e34de8e4ddd0b9eb534df7efcfc326/pyproject.toml) installed. Run these commands from the **Nidhipati repository root**.
-
-~~~sh
-python3 examples/arb_signed_verify.py                       # All four pass (exit 0)
-python3 examples/arb_signed_verify.py --tamper-amount 0.06  # All four fail as expected (exit 1)
-~~~
-
-The [verifier](https://github.com/mrpkk/nidhipati/blob/f0c45046b1e34de8e4ddd0b9eb534df7efcfc326/examples/arb_signed_verify.py) checks each signature, compares the signed hash with the accompanying trace and derives the outcome from the attempts and ledger entries. In a [separate check against ARB 1.0.0rc2 and 1.0.0rc3](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/2), the operation ID, source trace hash and outcome for each scenario matched fresh demo runs. All 10 signed-receipt tests passed.
-
-</details>
+- [Bluefold](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/docs/INTEROPERABILITY.md) compares two $42 refund traces with the same payout and different recovery grades.
+- [Nidhipati](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/docs/INTEROPERABILITY.md#interoperability-with-nidhipati) uses signed receipts to distinguish a suppressed retry from a duplicate refund across [four traces](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/2#issuecomment-8134286347).
 
 ## Documentation
 

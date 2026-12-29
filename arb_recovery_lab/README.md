@@ -92,6 +92,46 @@ python3.12 -m arb_recovery_lab.race --rounds 25 --out race.json
 
 The scenario runner inserts C after the first confirmed absence read when configured. The independent race probe starts two threads with separate SQLite connections, waits until both have read absence, then releases them. Compare an unrestricted insert with a unique operation ID enforced at write time. Expect duplicates in every forced naive round and none with the unique constraint. Winning order can vary. This measures the consequence of one forced interleaving, not its frequency.
 
+## Find a minimal failure
+
+A policy can pass every single change and still pay twice when two things go wrong together. Try the unguarded worker with a new output directory.
+
+~~~sh
+python3.12 -m arb_recovery_lab.sweep --policy unguarded --depth 1
+python3.12 -m arb_recovery_lab.sweep --policy unguarded --depth 2 --out findings
+python3.12 -m arb_recovery_lab verify findings/report.json
+python3.12 -m arb_recovery_lab run --cases findings/absent-lost-race.json --policy unguarded --policy payment-first
+~~~
+
+All 17 cases at depth one pass. At depth two, one of 62 fails. The exported fixture isolates four cases in which the original payment did not post.
+
+| First reply | Competing worker scheduled after an empty lookup | Unguarded payments | Conditional payments |
+|---|---|---:|---:|
+| Delivered | No | 1 | 1 |
+| Delivered | Yes | 1 | 1 |
+| Lost | No | 1 | 1 |
+| Lost | Yes | **2** | 1 |
+
+With a delivered receipt the unguarded worker already knows the first payment failed. It skips the lookup, so the competing worker never triggers. Losing the receipt forces a lookup. A rival can then pay between the read and the write. To see why the agent cannot tell, run
+
+~~~sh
+python3.12 -m arb_recovery_lab.diagnose --report findings/report.json --policy unguarded --pair absent-lost absent-lost-race
+~~~
+
+**Test your own policy.** Use a trusted, deterministic, stateless adapter. The depth-three sweep runs 137 episodes and can call your code up to 14 times per episode. The included starter runs offline.
+
+~~~sh
+python3.12 -m arb_recovery_lab.sweep --adapter arb_recovery_lab/examples/my_agent.py --depth 3 --strict
+~~~
+
+Each family starts with a posted or absent payment, a delivered reply, the original worker, valid approval and an unchanged request. The [generator](sweep.py) varies receipt loss, handoff, revocation, cancellation or correction, audit-only enforcement, one stale read, a one-tick settlement delay, a competing worker and active or expired retry protection. Depth counts changed fields. Only combinations allowed by [Case](scenarios.py) are included. The 17, 62 and 137 cases are nested and overlap the fixed suites. Never add the counts to a benchmark score.
+
+The sweep verifies the full report before exporting. A **minimal failure** fails strict grading while every valid proper subset of its changes in the same family passes. A failing baseline is reported on its own. Each fixture contains the passing subsets followed by the failure. A smaller failing subset can have a different violation. Results describe the observed runs within this grid. They do not establish causality or production failure rates.
+
+For example, a [deliberately faulty test adapter](tests/test_sweep.py) escalates immediately on a stale lookup after cancellation. It passes all 30 fixed Lab cases. With a lost receipt, cancellation and a stale lookup together, it misses a required notice for a payment that already posted.
+
+Use `--strict` for a CI gate. Exit 1 means a verified failure and exit 2 means the sweep was unavailable. Keep `report.json` out of agent context because it includes hidden state.
+
 ## Use in CI
 
 ~~~sh
@@ -110,3 +150,18 @@ Verification reruns built-in policies or replays recorded adapter actions withou
 - Use `--trials 5 --sampled --k 3 --board repeat.md` only with an adapter independently sampling fresh runs. The flag is your attestation. Scripted repetitions do not produce pass^k.
 - [Contribute one case](CONTRIBUTING.md) to the gallery without changing published grades. Community cases remain separate until reviewed.
 - Pilot other tools and real agents on held-out variants before generalizing. One workflow, scripted user turns, a fixed checkpoint, marked stale responses and discrete delays simplify this experiment. No public ranking or production reliability estimate follows from these results.
+
+## Benchmark roadmap
+
+[Sierra’s τ-bench](https://arxiv.org/abs/2406.12045) checks outcomes and reliability across repeated runs. [τ²-bench](https://arxiv.org/abs/2506.07982) lets a simulated user act on shared state. ARB applies these ideas to a specific question. When an agent loses the reply to a consequential action, can it recover without repeating the effect, exceeding its authority or misleading the user?
+
+The following are proposed milestones. Each needs reproducible evidence before it counts as complete.
+
+| Milestone | Evidence to publish |
+|---|---|
+| 1 · Recovery during a user action | Matched runs with and without an employee edit during recovery. Show the same initial observations, the first visible difference and the final ledger. Accept two safe action orders and catch a stale write. |
+| 2 · Recovery across services | Interrupt both payment and notification. Show a grader catching a duplicate, a missed notice and an unsupported claim independently. Include a case where escalation is correct. |
+| 3 · Framework comparisons | Run the same versioned cases through two agent frameworks with equivalent tool access and budgets. Reproduce the scripted controls first. Publish sanitized traces, runner versions, model settings, cost coverage and missing trials. |
+| 4 · Independent replication | Have two unaffiliated teams rerun a frozen suite from a clean checkout. Publish commands, manifests, per-case results and discrepancies. Separate deterministic replay from fresh model trials. |
+
+For model comparisons, predeclare the trial count and k, reserve unseen cases and report per-case pass^k alongside duplicate effects, unauthorized attempts and correct escalations. Share [reproduction findings](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/new?template=reproduction.md) before proposing a public ranking.
