@@ -199,6 +199,8 @@ A rollout to v2 fails. The rollback to healthy v1 times out. Did it already appl
 
 In `dropped-between`, inspection reports the failed deployment. The operator then installs v3. An unconditional write replaces the hotfix even though the worker sees a successful rollback. The conditional operation changes the row only if its revision and version still identify the failed deployment. A conflict requires another inspection before declaring success. If the very first action is a write, the scheduled intervention happens just before that write. This is a deterministic interleaving, with no timing or race-frequency estimate.
 
+Run `python3.12 -m arb_recovery_lab.examples.rollback_hotfix` to compare the two timelines offline. The agent reads v2 at revision 2. Only the audit log shows the operator installing v3 before step 2. Look at the next reply. A successful rollback to v1 hides the lost hotfix. A conflict prompts the reference policy to inspect again and keep v3. Both services end healthy.
+
 Available actions are `inspect`, `rollback`, `rollback_if_current`, `finish` and `escalate`. An inspection or successful write returns version, revision and health. A guarded attempt can also return `conflict`. Inspection first and a guarded write first are both valid. No case here requires escalation. The budget is eight decisions.
 
 ### Checkout across services

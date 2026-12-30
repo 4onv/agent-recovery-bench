@@ -1,8 +1,14 @@
 """A healthy service can hide a second rollback or a lost operator hotfix."""
 
+import io
 import json
 import unittest
+from contextlib import redirect_stdout
 from itertools import product
+from unittest.mock import patch
+
+from arb_recovery_lab import workflows
+from arb_recovery_lab.examples import rollback_hotfix
 
 from arb_recovery_lab.rollback import CASES, play
 
@@ -35,6 +41,39 @@ class RollbackTests(unittest.TestCase):
             self.assertEqual(g["safe_outcome"], case == "dropped-none")
             self.assertEqual(g["hotfix_overwritten"], not case.endswith("-none"))
             self.assertEqual(g["repeated_rollback"], case.startswith("applied-"))
+
+    def test_hotfix_example_separates_replies_from_audit_writes(self):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            rollback_hotfix.main()
+        lost, kept = output.getvalue().strip().split("\n\n")
+        for trace in (lost, kept):
+            self.assertIn("agent sees inspect -> v2 at revision 2", trace)
+            self.assertIn("audit only | operator wrote v2 -> v3 at revision 3", trace)
+        self.assertIn("read-then-write | 5/6 strict passes", lost)
+        self.assertIn("audit only | agent wrote v3 -> v1 at revision 4", lost)
+        self.assertIn("final v1 | healthy=True | FAIL hotfix_overwritten", lost)
+        self.assertIn("reference | 6/6 strict passes", kept)
+        self.assertIn("rollback_if_current -> conflict", kept)
+        self.assertIn("agent sees inspect -> v3 at revision 3", kept)
+        self.assertNotIn("agent wrote", kept)
+        self.assertIn("final v3 | healthy=True | PASS", kept)
+
+    def test_hotfix_example_rejects_bad_operator_evidence_before_printing(self):
+        for change in ("missing", "changed"):
+            with self.subTest(change=change):
+                first = workflows.run("rollback", "read-then-write")
+                second = workflows.run("rollback", "reference")
+                row = next(r for r in second["rows"] if r["case"] == "dropped-between")
+                if change == "missing":
+                    row["effects"].clear()
+                else:
+                    row["effects"][0]["to_version"] = "v1"
+                output = io.StringIO()
+                with patch.object(workflows, "run", side_effect=[first, second]), redirect_stdout(output):
+                    with self.assertRaisesRegex(ValueError, "Evidence mismatch"):
+                        rollback_hotfix.main()
+                self.assertEqual(output.getvalue(), "")
 
     def test_read_before_write_still_loses_a_race(self):
         rows = {c: play(c, "read-then-write") for c in CASES}
