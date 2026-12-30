@@ -1,9 +1,10 @@
 """Build both distributions and exercise the installed CLI outside the checkout.
 
-Run from clean source with the declared uv_build backend. Only the local wheel is
-installed. No package index, model, API key or publication step is involved.
+Run from clean source with the declared uv_build backend. Both installs use local wheels, one rebuilt
+from the source archive. No package index, model, API key or publication step is involved.
 """
 from contextlib import chdir
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -321,4 +322,15 @@ with tempfile.TemporaryDirectory() as folder:
     run('Install separately from the rebuilt source archive', archive_bin / python.name,
         '-I', '-m', 'pip', '--isolated', 'install', '--no-deps', '--no-index', second, cwd=cwd)
     check_capabilities(arb, cwd, archive_bin / arb.name, version)
+
+    # No checkout or copied tests. Each installed package supplies the suite.
+    for label, interpreter in [('wheel', python), ('archive', archive_bin / python.name)]:
+        isolated = out / f'contract-{label}'
+        isolated.mkdir()
+        version_line = run(f'Native release verdicts from {label}', interpreter, '-I', '-m',
+                           'arb_recovery_lab.conformance', cwd=isolated)
+        if version_line.strip() != 'arb-release-conformance/1':
+            raise SystemExit(f'Unexpected release contract in {label}: {version_line}')
+    for artifact in (wheel, archive):
+        print(f'{hashlib.sha256(artifact.read_bytes()).hexdigest()}  {artifact.name}')
 print(f'{archive.name} and {wheel.name} are ready')
