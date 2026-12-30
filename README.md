@@ -73,6 +73,10 @@ The observability tools work with saved evidence. ARB does not monitor live traf
 
 In the [reimbursement walkthrough](https://github.com/ankitgoelcmu/agent-recovery-bench#catch-a-failure-in-ci), a one-line change passes **both starter cases**. When two workers race to pay the same claim, the full suite catches duplicate payments in **2 of 30 cases** and exits with code 1. Restore the conditional write and all 30 pass.
 
+**Live model results.** We tested a locally hosted Qwen 2.5 7B Instruct model on two synthetic reimbursement scenarios, five times each. It [failed all 10 runs](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/main/experiments/arb-agent-ollama-five-pairs/README.md). In six runs, exactly one payment was recorded. Yet the agent reported completion without notifying the employee in every run.
+
+A correct payment count alone would have missed these failures. Results are limited to one model and two synthetic scenarios.
+
 **Which version should I use?** “rc” means *release candidate*, a preview before the final 1.0 release. [rc5](https://pypi.org/project/agent-recovery-bench/1.0.0rc5/) is the latest release candidate on PyPI. Use it unless you need to reproduce an rc4 result. **Source** means running ARB from the [GitHub repository](https://github.com/ankitgoelcmu/agent-recovery-bench), where you can also use the integration examples and review tools.
 
 <details>
