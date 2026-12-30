@@ -443,7 +443,7 @@ The 16 core cases miss the same four. Add `stale`, `competing-worker` and `delay
 
 **Delivery order**
 
-1. Finish [result corrections #96](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/96) so teams know when to challenge a grade or rerun a case.
+1. Use the [result corrections process #96](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/96) so teams know when to challenge a grade or rerun a case.
 2. Connect the [scorecard #150](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/150) and [paired comparison #154](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/154) to the same verified evidence. A favorable comparison cannot override a required failure.
 3. Check the [release contract #208](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/208) against known outcomes. A repair must pass the same requirements that blocked the unsafe build.
 4. Ship a [pinned distribution #209](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/209) with the scorecard, verification tools and conformance suite. Recruit pilot teams during packaging.
