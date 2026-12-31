@@ -6,6 +6,7 @@ authors:
   - family-names: "Goel"
     given-names: "Ankit"
 version: "1.0.0rc5"
+doi: "10.5281/zenodo.25842892"
 date-released: "2026-12-30"
 license: Apache-2.0
 url: "https://github.com/ankitgoelcmu/agent-recovery-bench/releases/tag/v1.0.0rc5"
