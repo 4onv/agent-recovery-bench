@@ -71,6 +71,8 @@ def parser():
     caps = sub.add_parser('capabilities', help='Identify the local build and supported gate reports')
     caps.add_argument('--json', action='store_true', required=True, help='Write machine-readable JSON')
     demo = sub.add_parser('demo', help='Compare retry and inspection after a hidden refund')
+    explain = sub.add_parser('explain', help='Explain one refund demo outcome')
+    explain.add_argument('case', help='Demo policy/backend, for example blind-retry/append')
     from . import badge, gate
     from arb_recovery_lab import case_draft, summary, tools_check
     from arb_recovery_lab.examples import agent_pair
@@ -173,6 +175,10 @@ def execute(args):
         from .demo import examples, lucky, render
         rows = examples()
         print(canonical(rows) if args.json else lucky(rows) if args.lucky else render(rows))
+        return 0
+    if cmd == 'explain':
+        from .demo import examples, explain
+        print(explain(examples(), args.case))
         return 0
     if cmd == 'report':
         from arb_recovery_lab import summary

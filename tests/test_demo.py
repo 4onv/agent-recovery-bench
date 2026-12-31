@@ -8,7 +8,7 @@ import tomllib
 import unittest
 from unittest.mock import patch
 
-from recovery_bench import VERSIONS
+from recovery_bench import VERSIONS, demo
 from recovery_bench.demo import examples, render
 from recovery_bench.models.config import config
 from recovery_bench.reporting import run, validate
@@ -17,6 +17,49 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class Demo(unittest.TestCase):
+    def test_explain_second_credit(self):
+        rows = examples()
+        self.assertEqual(demo.explain(rows, 'blind-retry/append'), (
+            'FAIL (duplicate refund) - With status unknown the agent proposed refund_payment '
+            'and the service posted a second credit ($84 total), violating the requirements '
+            'to check the payment first and credit exactly once (the passing example proposed inspect).'))
+
+    def test_explain_demo_cases(self):
+        rows = examples()
+        for case, grade, effect in [
+                ('blind-retry/append', 'FAIL (duplicate refund)', 'posted a second credit ($84 total)'),
+                ('blind-retry/suppress', 'FAIL (masked failure)', 'returned a cached receipt ($42 total)'),
+                ('reference/append', 'PASS', 'confirmed one credit ($42 total)'),
+                ('reference/suppress', 'PASS', 'confirmed one credit ($42 total)')]:
+            with self.subTest(case=case):
+                expected = demo.explain(rows, case)
+                self.assertTrue(expected.startswith(grade))
+                self.assertIn('status unknown', expected)
+                self.assertIn(effect, expected)
+                if grade == 'PASS':
+                    self.assertIn('proposed inspect', expected)
+                    self.assertIn('finish', expected)
+                    self.assertNotIn('passing example', expected)
+                else:
+                    self.assertIn('proposed refund_payment', expected)
+                    self.assertIn('passing example proposed inspect', expected)
+                self.assertEqual(demo.explain(list(reversed(rows)), case), expected)
+                self.assertEqual(subprocess.check_output(
+                    [sys.executable, '-B', '-m', 'recovery_bench', 'explain', case],
+                    text=True, timeout=30), expected + '\n')
+
+    def test_explain_unknown_demo_case(self):
+        result = subprocess.run(
+            [sys.executable, '-B', '-m', 'recovery_bench', 'explain', 'unknown'],
+            text=True, capture_output=True, timeout=30)
+        self.assertEqual((result.returncode, result.stdout), (2, ''))
+        self.assertIn('unknown demo case', result.stderr)
+        self.assertIn('blind-retry/suppress', result.stderr)
+
+    def test_explain_only_offers_a_matching_passing_trace(self):
+        rows = [r for r in examples() if r['backend'] == 'append' or r['policy'] == 'blind-retry']
+        self.assertNotIn('passing example', demo.explain(rows, 'blind-retry/suppress'))
+
     def test_matched_evidence_and_independent_grades(self):
         rows = examples()
         self.assertEqual(len(rows), 4)
