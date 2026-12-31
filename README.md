@@ -196,6 +196,8 @@ Review a [case plan](https://github.com/ankitgoelcmu/agent-recovery-bench/blob/m
 
 One outside developer [reported a valid failure in about a minute on rc4](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/80#issuecomment-8186771031). CI caught a deliberately unsafe write and passed the repair. The check [ran on two later pushes](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/80#issuecomment-8205402920) with unchanged decision code. This was a synthetic trial. We still need a team to repeat the block and repair on a later revision.
 
+**[Scripted release results (rc5)](https://ankitgoelcmu.github.io/agent-recovery-bench/scripted-rc5.html).** Blind retry passed 8 of 51 recoveries and 39 of 40 controls. In 18 of its 44 failures, the final effects looked right but the steps violated a requirement. The gate blocked blind retry and allowed the reference policy, which passed all 51 recoveries and 40 controls. [Reproduce the four synthetic reports](https://ankitgoelcmu.github.io/agent-recovery-bench/scripted-rc5.html#reproduce).
+
 **Stage 2 progress.** [WildRosesForever independently reproduced the rc5 walkthrough](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/150#issuecomment-8246883322) using synthetic reimbursements. ARB blocked blind retries, allowed the scripted repair, blocked incomplete evidence and held a decision when there were too few trials. The repaired summary was identical on replay. Independent replay of the [five-model evaluation](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/150) is still pending. The walkthrough does not count toward the team pilot.
 
 <a name="four-stages"></a>
