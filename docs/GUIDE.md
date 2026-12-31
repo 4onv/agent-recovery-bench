@@ -590,9 +590,11 @@ python scripts/release_archive.py build 1.0.0rc5 --dist dist --out archive
 1. Look for an rc5 version under the [project DOI](https://doi.org/10.5281/zenodo.25587040). Stop if there is one.
 2. Choose **New version** on the [rc2 record](https://doi.org/10.5281/zenodo.25587041), which stays as it is. Upload the five files, and none of rc2.
 3. Enter `1.0.0rc5` as the version by hand, since the `CITATION.cff` in the tag says rc4. Set the publication date and the Apache License 2.0.
-4. Check the version and the citation in the preview, then publish.
-5. Download the files from the published record to an empty directory and check them against the copy in this repository. The page of the new DOI has to show `1.0.0rc5`.
-6. Add the DOI of that version to the release notes, `CITATION.cff` and the rc5 entry of `CITATION.bib`.
+4. Replace the inherited description with the rc5 scope and case counts. Explain that the embedded citation says rc4 by mistake and the archive is rc5.
+5. Review **Related works**. Remove the inherited “Is identical to” link to the rc2 ZIP. If linking to GitHub, use the [rc5 release](https://github.com/ankitgoelcmu/agent-recovery-bench/releases/tag/v1.0.0rc5).
+6. Check the five files, version, citation, description and related links in the preview, then publish.
+7. Download the files from the published record to an empty directory and check them against the copy in this repository. The page of the new DOI has to show `1.0.0rc5`.
+8. Add the DOI of that version to the release notes, `CITATION.cff` and the rc5 entry of `CITATION.bib`.
 
 ~~~sh
 python scripts/release_archive.py verify downloaded --manifest docs/archive/1.0.0rc5/SHA256SUMS
