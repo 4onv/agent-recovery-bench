@@ -9,6 +9,7 @@
 - [Nitjsefnie](https://github.com/Nitjsefnie) added [Markdown and HTML release summaries](arb_recovery_lab/PRS.md#put-the-decision-in-a-ticket-or-on-a-page) with `arb report --format markdown` and `--format html` ([#250](https://github.com/ankitgoelcmu/agent-recovery-bench/pull/250)). The summaries show blockers, evidence gaps, coverage, digests and changes from a comparable baseline (#242, #243).
 - [SuNeK9](https://github.com/SuNeK9) added [offline SVG verdict badges](docs/VERDICT_CONTRACT.md#publish-a-local-verdict-badge) with `arb badge` ([#249](https://github.com/ankitgoelcmu/agent-recovery-bench/pull/249)).
 - The [GitHub Action](docs/ACTION.md) annotates each required case that failed with its reason, at most eight of them, and tells missing or invalid evidence and advisory cases apart ([#244](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/244)).
+- An optional workflow keeps [one pull request comment](docs/ACTION.md#keep-one-comment-on-the-pull-request) with the current verdict, its blockers and a link to the run ([#245](https://github.com/ankitgoelcmu/agent-recovery-bench/issues/245)). Late runs and comments by people are left alone. The action itself posts nothing.
 
 ## 1.0.0rc5 — 2026-12-30
 
