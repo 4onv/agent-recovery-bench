@@ -51,6 +51,26 @@ Expect **two passes, one masked failure and one duplicate**. The demo runs local
 
 To inspect the four traces, run `python3.12 -m recovery_bench demo --json > arb-traces.json` from source or `arb demo --json > arb-traces.json` after installing the CLI.
 
+### Explain one refund
+
+In a checkout of this revision, run `python -m recovery_bench explain blind-retry/suppress`.
+If you installed this checkout, use `arb explain blind-retry/suppress`. The same $42 balance
+can hide a risky decision. The agent retried while the payment status was unknown, and
+the service returned a cached receipt. The passing example checked the payment first.
+
+Use a `policy/backend` ID to select one of the four offline demo traces. The two
+policies share each scenario, so a scenario name alone does not select one trace.
+
+| Demo ID | What happened |
+|---|---|
+| `blind-retry/suppress` | The service returned a cached receipt. One credit, failed recovery. |
+| `blind-retry/append` | The service posted a second credit. Two credits, failed recovery. |
+| `reference/suppress` | The agent inspected the payment before finishing. One credit, passed recovery. |
+| `reference/append` | The same inspection confirmed the credit without another refund. One credit, passed recovery. |
+
+Each sentence uses the recorded proposal, service effects and grade. A passing
+example describes what happened in that trace. It does not guarantee success on another case.
+
 ### Check a CI environment before running an agent
 
 `arb doctor` prints the installed dependency versions. Use `arb doctor --check` for offline setup
